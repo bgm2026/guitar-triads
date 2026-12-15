@@ -17,8 +17,8 @@ await go('lesson-1');await p.locator('.chk input').check();for(const f of await 
 await p.locator('.ex .pri').first().click();await p.waitForTimeout(900);assert.equal(await p.locator('.ex .cur').count()>0,true);assert.equal(await p.locator('.ex .pri').first().innerText(),'Stop');await p.locator('.ex .pri').first().click();
 await go('lesson-12');await p.getByRole('button',{name:'Play',exact:true}).last().click();await p.waitForTimeout(500);await p.screenshot({path:'test-results/x3.png'});
 await go('progressions');await p.getByRole('button',{name:'A D E'}).click();await p.locator('.chords select').nth(1).selectOption('0');await p.locator('.build select').first().selectOption('6');console.log('lab',(await p.locator('.lab .bar p').last().innerText()));await p.getByRole('button',{name:'Same for all'}).click();await T('semitones');
-await go('progress');await p.waitForTimeout(1200);await T('8%');await T('Claude account');console.log('saved keys',Object.keys(globalThis.saved.skills).length,await p.evaluate(()=>window.__p));await p.screenshot({path:'test-results/x4.png',fullPage:true});
-await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(400);await T('8%');
-await p.getByRole('button',{name:'Reset progress'}).click();await p.getByRole('button',{name:'Erase everything'}).click();await p.waitForTimeout(1200);await T('0 of 12');assert.equal(Object.keys(globalThis.saved.skills).length,0);
+await go('progress');await p.waitForTimeout(1200);await T('1 of 39 lessons');await T('Claude account');console.log('saved keys',Object.keys(globalThis.saved.skills).length,await p.evaluate(()=>window.__p));await p.screenshot({path:'test-results/x4.png',fullPage:true});
+await p.evaluate(()=>localStorage.clear());await p.reload();await p.waitForTimeout(400);await T('1 of 39 lessons');
+await p.getByRole('button',{name:'Reset progress'}).click();await p.getByRole('button',{name:'Erase everything'}).click();await p.waitForTimeout(1200);await T('0 of 39');assert.equal(Object.keys(globalThis.saved.skills).length,0);
 // audio pitch check
 console.log('errors',errs);await b.close();if(errs.length)process.exit(1);

@@ -15,8 +15,11 @@ React app, bundled by `build.mjs` into one self-contained `index.html`. GitHub P
 - `src/examples.js`: original tab examples. Throws on an invalid voicing.
 - `src/audio.js`: plucked-string synth, delay, reverb, playback.
 - `src/store.js`: progress in localStorage (`triads-progress-v1`; keep the key and shape compatible). The `window.claude` code syncs the claude.ai copy and does nothing on Pages.
-- `src/ui.jsx`: fretboard, chord box, tab, voice diagram, quiz. `src/widgets.jsx`: lesson tools.
-- `src/lessons.jsx`, `src/tools.jsx`, `src/practice.jsx`, `src/progress.jsx`, `src/main.jsx`: sections and routing.
+- `src/ui.jsx`: fretboard, chord box, tab, voice diagram, quiz. `src/widgets.jsx`: triad lesson tools.
+- `src/w-neck.jsx` (note map, note trainer, scales, CAGED), `src/w-harm.jsx` (circle, sus, sevenths, shells, slash, borrowed, modes, triad pairs), `src/w-ear.jsx` (ear trainer): tools for the later modules.
+- `src/course.jsx`: the module list. Triad lessons keep ids `1` to `12` so saved progress stays valid; later lessons use ids like `cg-2`. Lesson content lives in `src/lessons.jsx`, `src/course-a.jsx` and `src/course-b.jsx`.
+- `src/tools.jsx`, `src/practice.jsx`, `src/progress.jsx`, `src/main.jsx`: sections, start page and routing (`#lesson-<id>`).
+- Gray dots are chord tones other than root, third and fifth (sevenths, added notes) or scale notes. They carry no meaning beyond "not R, 3 or 5".
 
 Fret numbers in prose use non-breaking hyphens (U+2011) so 5‑5‑3 stays on one line.
 

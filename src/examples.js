@@ -1,4 +1,4 @@
-import { ch, byFrets, lead, arp, hold, tabOf, pick, keyOf } from './engine.js';
+import { ch, byFrets, lead, arp, hold, tabOf, pick, keyOf, drops, path, shells, stack, grip, cagedNear, atFrets } from './engine.js';
 const V = (n, g, f) => { const v = byFrets(ch(n), g, f); if (!v) throw Error('bad voicing ' + n + f); return v; };
 const L = (s, o) => lead(s.split(' ').map(ch), o);
 const hit = (v, steps, n = 8) => ({ c: v.c, n, ev: steps.map(([t, d]) => [t, d, tabOf(v)]) });
@@ -9,6 +9,14 @@ const CGAF = [V('C', 3, [5, 5, 3]), V('G', 3, [4, 3, 3]), V('Am', 3, [5, 5, 5]),
 const D = [V('D', 3, [7, 7, 5]), V('A', 3, [6, 5, 5]), V('Bm', 3, [7, 7, 7]), V('G', 3, [7, 8, 7])];
 const DL = L('D A Bm G', { group: 1, lo: 2, hi: 7 });
 const one = (bars) => [{ name: 'Guitar', bars }];
+// Any grip, low string first; null mutes a string. Throws if a note is outside the chord.
+const G6 = (n, frets, nm) => { const c = ch(n), pos = frets.map((f, s) => f == null ? null : { s, f }).filter(Boolean), v = grip(c, pos); if (v.notes.some(x => x.tone < 0)) throw Error('bad grip ' + n + frets); return nm ? { ...v, nm } : v; };
+const H = (v, n = 8) => ({ ...hold(v, n), nm: v.nm });
+const DROP = (s, kind, set, lo, hi) => path(s.split(' ').map(ch).map(c => drops(c, kind, set)), { lo, hi });
+const SHL = (s, lo, hi) => path(s.split(' ').map(ch).map(c => shells(c).filter(v => v.hi <= 15)), { lo, hi });
+const GT = (s, lo, hi) => path(s.split(' ').map(ch).map(c => [[2, 3], [3, 4]].flatMap(st => [[1, 3], [3, 1]].flatMap(o => stack(c, st, o, 4))).filter(v => v.hi <= 15)), { lo, hi });
+const CG = (s, key, lo) => s.split(' ').map(n => { const c = ch(n), x = cagedNear(c, lo, lo + 4); return grip(c, x.notes); });
+const strum = v => hit(v, [[0, 2], [2, 1], [3, 2], [5, 1], [6, 2]]);
 // key: allowed passing notes come from this scale. pass: example deliberately uses non-chord tones.
 export const EX = {
   e1: { title: 'One note decides the mood', bpm: 84, key: 'C', note: 'Same grip, one finger moves. Only the B string changes.', parts: one([hold(V('C', 3, [5, 5, 3])), hold(V('Cm', 3, [5, 4, 3])), hold(V('C', 3, [5, 5, 3])), hold(V('Cm', 3, [5, 4, 3]))]) },
@@ -49,6 +57,33 @@ export const EX = {
   e12c: { title: 'Movement over a static bass', bpm: 76, key: 'D', fx: true, pedal: true, note: 'The open D string rings throughout. D, A over D, B minor over D, G over D.', parts: [{ name: 'Drone, open D', bars: D.map(v => ({ c: v.c, n: 8, ev: [[0, 8, [[4, 0]]]] })) }, { name: 'Triads', bars: D.map(v => arp(v, [2, 1, 0, 1, 2, 1, 0, 1])) }] },
   e12d: { title: 'Leaving space', bpm: 92, key: 'D', fx: true, note: 'Two hits per bar. With delay on, the echoes fill the gaps for you.', parts: one(D.map(v => hit(v, [[0, 1], [3, 1]]))) },
   e12e: { title: 'Hook from chord tones', bpm: 100, key: 'D', fx: true, note: 'One rhythm, chord tones only. The third or the fifth starts most bars, which sounds less square than the root.', parts: [{ name: 'Hook', bars: [line('D', [[0, 3, [2, 7]], [3, 3, [1, 5]], [6, 2, [2, 7]]]), line('A', [[0, 3, [2, 5]], [3, 3, [1, 5]], [6, 2, [2, 5]]]), line('Bm', [[0, 3, [2, 7]], [3, 3, [1, 7]], [6, 2, [2, 7]]]), line('G', [[0, 3, [2, 8]], [3, 3, [1, 7]], [6, 2, [1, 10]]])] }, { name: 'Low triads', bars: DL.map(v => hold(v)) }] },
+  cof: { title: 'Around the circle', bpm: 96, key: 'C', note: 'Em, Am, Dm, G, C. Every root moves up a fourth, one step counterclockwise, and each chord pulls toward the next.', parts: one([...L('Em Am Dm G C', { group: 3, lo: 3, hi: 9 })].map(v => hit(v, [[0, 3], [3, 3], [6, 2]]))) },
+  cg: { title: 'Four chords in one position', bpm: 92, key: 'G', note: 'G, C, D and Em between frets 2 and 6. The hand never shifts; only the form changes.', parts: one(CG('G C D Em', 'G', 2).map(strum)) },
+  pent: { title: 'A minor pentatonic lick', bpm: 88, key: 'C', pass: true, note: 'Box 1 at the fifth fret. Each bar starts on a note of A minor, and the line comes home to A.', parts: one([
+    line('Am', [[0, 1, [1, 8]], [1, 1, [1, 5]], [2, 1, [2, 8]], [3, 1, [2, 5]], [4, 2, [3, 7]], [6, 2, [3, 5]]]),
+    line('Am', [[0, 2, [4, 7]], [2, 1, [3, 5]], [3, 1, [4, 7]], [4, 1, [4, 5]], [5, 1, [5, 7]], [6, 2, [4, 7]]])]) },
+  scale: { title: 'C major, one position, one octave and back', bpm: 96, key: 'C', pass: true, note: 'Up one octave and back down in the E-form position at fret 8. Say each note name as you play it.', parts: one([
+    line('C', [[0, 1, [6, 8]], [1, 1, [6, 10]], [2, 1, [5, 7]], [3, 1, [5, 8]], [4, 1, [5, 10]], [5, 1, [4, 7]], [6, 1, [4, 9]], [7, 1, [4, 10]]]),
+    line('C', [[0, 1, [4, 10]], [1, 1, [4, 9]], [2, 1, [4, 7]], [3, 1, [5, 10]], [4, 1, [5, 8]], [5, 1, [5, 7]], [6, 2, [6, 8]]])]) },
+  sus: { title: 'Suspend and resolve', bpm: 84, key: 'D', note: 'D, Dsus4, D, Dsus2 on the top strings. Only the B string moves.', parts: one([V('D', 3, [7, 7, 5]), V('Dsus4', 3, [7, 8, 5]), V('D', 3, [7, 7, 5]), V('Dsus2', 3, [7, 5, 5])].map(v => arp(v, [0, 1, 2, 1, 0, 1, 2, 1]))) },
+  emb: { title: 'Hammer-on embellishments', bpm: 76, key: 'D', pass: true, note: 'A and D triads with a neighbor note hammered into the third. Play each small note, then hammer onto the next.', parts: one([
+    line('A', [[0, 2, [3, 6], [2, 5], [1, 5]], [2, 1, [3, 4]], [3, 1, [3, 6]], [4, 1, [2, 5]], [5, 1, [1, 5]], [6, 2, [2, 5]]]),
+    line('D', [[0, 2, [3, 7], [2, 7], [1, 5]], [2, 1, [2, 8]], [3, 1, [2, 7]], [4, 1, [1, 5]], [5, 1, [2, 7]], [6, 2, [3, 7]]])]) },
+  sev: { title: 'ii V I in drop 2', bpm: 80, key: 'C', note: 'Dm7, G7, Cmaj7 on strings 4‑3‑2‑1. Common tones stay; everything else moves a step.', parts: one(DROP('Dm7 G7 Cmaj7 Cmaj7', 'drop2', 2, 5, 10).map(v => H(v))) },
+  sev3: { title: 'ii V I in drop 3', bpm: 80, key: 'C', note: 'The same changes in drop 3 on strings 6‑4‑3‑2, string 5 muted. G7 keeps its fifth in the bass so the hand stays put.', parts: one([...DROP('Dm7 G7 Cmaj7 Cmaj7', 'drop3', 0, 7, 11)].map(v => H(v))) },
+  shell: { title: 'Twelve-bar blues in shells', bpm: 108, key: 'A', note: 'A7, D7 and E7 as root, third and seventh. Every change moves by a fret or two.', parts: one(SHL('A7 D7 A7 A7 D7 D7 A7 A7 E7 D7 A7 E7', 4, 7).map(v => hit(v, [[0, 2], [3, 1]], 4))) },
+  guide: { title: 'Guide tones through ii V I', bpm: 76, key: 'C', note: 'Only the third and seventh. The seventh of each chord falls a semitone to the third of the next.', parts: one(GT('Dm7 G7 Cmaj7 Cmaj7', 5, 9).map(v => H(v))) },
+  slash: { title: 'A walking bass under open chords', bpm: 84, key: 'C', note: 'C, G/B, Am, Am/G, Fmaj7, C/E, Dm, G. The lowest note walks down step by step from C to D, then G turns it around.', parts: one([G6('C', [null, 3, 2, 0, 1, 0]), G6('G', [null, 2, 0, 0, 0, 3], 'G/B'), G6('Am', [null, 0, 2, 2, 1, 0]), G6('Am7', [3, 0, 2, 2, 1, 0], 'Am/G'), G6('Fmaj7', [null, null, 3, 2, 1, 0]), G6('C', [0, 3, 2, 0, 1, 0], 'C/E'), G6('Dm', [null, null, 0, 2, 3, 1]), G6('G', [3, 2, 0, 0, 0, 3])].map(v => H(v, 4))) },
+  bor: { title: 'The minor iv', bpm: 72, key: 'C', note: 'C, F, F minor, C. One note, A to A♭, borrowed from C minor.', parts: one(L('C F Fm C', { group: 3, lo: 3, hi: 9 }).map(v => arp(v, [0, 1, 2, 1, 0, 1, 2, 1]))) },
+  bor7: { title: 'Flat seven, rock style', bpm: 104, key: 'D', note: 'D, C, G, D. The C chord comes from D minor and gives the progression its swagger.', parts: one(L('D C G D', { group: 2, lo: 3, hi: 9 }).map(strum)) },
+  sec: { title: 'Secondary dominant into ii', bpm: 88, key: 'C', note: 'C, A, Dm, G. The A chord is V of Dm; its C♯ rises one fret to D.', parts: one(L('C A Dm G', { group: 3, lo: 3, hi: 9 }).map(v => hit(v, [[0, 3], [3, 3], [6, 2]]))) },
+  sec2: { title: 'Secondary dominant into vi', bpm: 84, key: 'C', note: 'C, E, Am, F. E is V of Am; its G♯ leads up to A.', parts: one(L('C E Am F', { group: 3, lo: 3, hi: 9 }).map(v => arp(v, [0, 1, 2, 1, 0, 1, 2, 1]))) },
+  dor: { title: 'Dorian vamp', bpm: 96, key: 'C', note: 'D minor to G major. The B in G is the natural 6 of D dorian.', parts: one(L('Dm G Dm G', { group: 3, lo: 4, hi: 9 }).map(strum)) },
+  mix: { title: 'Mixolydian vamp', bpm: 100, key: 'C', note: 'G, F, C, G. The F chord holds the ♭7 of G mixolydian.', parts: one(L('G F C G', { group: 3, lo: 4, hi: 9 }).map(strum)) },
+  lyd: { title: 'Lydian float', bpm: 80, key: 'C', note: 'F to G and back, with F as home. The B in G is the ♯4 of F lydian.', parts: one(L('F G F G', { group: 3, lo: 4, hi: 9 }).map(v => arp(v, [0, 1, 2, 1, 2, 1, 0, 1]))) },
+  pair: { title: 'F and G triads over A minor', bpm: 92, key: 'C', pass: true, note: 'Up F, up G, then down G, down F. Six notes, no scale runs, and every bar starts on a note of A minor.', parts: one([
+    line('Am', [[0, 1, [3, 5]], [1, 1, [2, 6]], [2, 1, [1, 5]], [3, 1, [3, 7]], [4, 1, [2, 8]], [5, 1, [1, 7]], [6, 2, [1, 8]]]),
+    line('Am', [[0, 1, [1, 8]], [1, 1, [1, 7]], [2, 1, [2, 8]], [3, 1, [3, 7]], [4, 1, [1, 5]], [5, 1, [2, 6]], [6, 2, [3, 5]]])]) },
   e12f: { title: 'Full arrangement', bpm: 88, key: 'D', fx: true, pedal: true, note: 'Drone, low-mid bed, picked top and a sparse line. Bring parts in one at a time, as you would across a verse and chorus.', parts: [
     { name: 'Drone, open D', bars: D.map(v => ({ c: v.c, n: 8, ev: [[0, 8, [[4, 0]]]] })) },
     { name: 'Bed, A-D-G', bars: DL.map(v => hold(v)) },
